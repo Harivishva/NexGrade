@@ -1,341 +1,192 @@
 /**
  * NexGrade - 3D Gradient & Interactive Parallax Background Engine
- * Supports 60 FPS WebGL 3D terrain wave rendering for Dark & Light modes.
+ * WebGL terrain for dark and light modes. Three.js is only downloaded when the
+ * scene will be shown; otherwise the CSS gradient (.no-3d in styles.css) is used.
  */
 
 (function () {
   'use strict';
 
-  // Palette Configurations for Dark and Light Themes
   const THEME_PALETTES = {
-    'dark': {
-      bg: 0x090d16,
-      mesh: 0x6366f1,
-      wireframe: 0xa855f7,
-      orb1: 0xa855f7,
-      orb2: 0xec4899,
-      orb3: 0x06b6d4,
-      light1: 0x9333ea,
-      light2: 0xec4899,
-      fogDensity: 0.018
+    dark: {
+      bg: 0x080a18, hills: 0x0d0f28, wires: 0x8b5cf6, wireOpacity: 0.34,
+      stars: 0xd9d6ff, starOpacity: 0.75, glows: [0x6366f1, 0xec4899, 0x22a5d8], glowOpacity: 0.26
     },
-    'light': {
-      bg: 0xf8fafc,
-      mesh: 0x818cf8,
-      wireframe: 0xc084fc,
-      orb1: 0x818cf8,
-      orb2: 0xf472b6,
-      orb3: 0x38bdf8,
-      light1: 0x6366f1,
-      light2: 0xa855f7,
-      fogDensity: 0.012
+    light: {
+      bg: 0xf5f4ff, hills: 0xeae8ff, wires: 0x7c6cf0, wireOpacity: 0.26,
+      stars: 0x8f86d8, starOpacity: 0.5, glows: [0xa5a8ff, 0xf9a8d4, 0x93d5f5], glowOpacity: 0.5
     }
   };
 
-  let activeThemeKey = 'dark';
+  const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  const THREE_INTEGRITY = 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu';
+
   let canvas, scene, camera, renderer;
-  let planeMesh, wireframeMesh, particleSystem;
-  let light1, light2, orb1, orb2, orb3;
+  let hills, wires, stars, glows;
   let mouseX = 0, mouseY = 0;
   let targetMouseX = 0, targetMouseY = 0;
   let windowHalfX = window.innerWidth / 2;
   let windowHalfY = window.innerHeight / 2;
-  let isThreeAvailable = false;
+
+  function shouldRender3D() {
+    return window.matchMedia('(min-width: 768px)').matches
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      && !(navigator.connection && navigator.connection.saveData);
+  }
+
+  function useGradientOnly() {
+    document.documentElement.classList.add('no-3d');
+  }
 
   function initEngine() {
     canvas = document.getElementById('bg-3d-canvas');
-    if (!canvas) {
-      canvas = document.createElement('canvas');
-      canvas.id = 'bg-3d-canvas';
-      document.body.prepend(canvas);
+    if (!canvas || !shouldRender3D()) {
+      useGradientOnly();
+      return;
     }
 
-    // Check if initial body data-theme is set
-    const currentMode = document.body.getAttribute('data-theme') || 'dark';
-    activeThemeKey = (currentMode === 'light') ? 'light' : 'dark';
+    const script = document.createElement('script');
+    script.src = THREE_URL;
+    script.integrity = THREE_INTEGRITY;
+    script.crossOrigin = 'anonymous';
+    script.onerror = useGradientOnly;
+    script.onload = startScene;
+    document.head.append(script);
+  }
 
-    // Check if Three.js is available
-    if (typeof THREE !== 'undefined') {
-      isThreeAvailable = true;
+  function startScene() {
+    try {
       initThreeScene();
-    } else {
-      console.warn('Three.js not found. Initializing 2D Canvas gradient fallback.');
-      init2DCanvasFallback();
+    } catch (error) {
+      console.warn('WebGL is unavailable, using the gradient background.', error);
+      useGradientOnly();
+      return;
     }
 
-    // Event Listeners
-    window.addEventListener('resize', onWindowResize, false);
-    document.addEventListener('mousemove', onMouseMove, false);
+    window.addEventListener('resize', onWindowResize);
+    document.addEventListener('mousemove', onMouseMove);
     document.addEventListener('touchmove', onTouchMove, { passive: true });
   }
 
-  /* ==========================================================================
-     Three.js WebGL 3D Gradient Scene Implementation
-     ========================================================================== */
-  function initThreeScene() {
-    scene = new THREE.Scene();
-    const palette = THEME_PALETTES[activeThemeKey];
-    scene.background = new THREE.Color(palette.bg);
-    scene.fog = new THREE.FogExp2(palette.bg, palette.fogDensity);
-
-    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, -15, 35);
-    camera.lookAt(0, 0, 0);
-
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-
-    // 1. Interactive Wavy Parametric Terrain Mesh
-    const planeGeo = new THREE.PlaneGeometry(120, 120, 48, 48);
-    const planeMat = new THREE.MeshPhongMaterial({
-      color: palette.mesh,
-      emissive: (activeThemeKey === 'light') ? 0xe2e8f0 : 0x050714,
-      specular: 0xffffff,
-      shininess: 40,
-      side: THREE.DoubleSide,
-      flatShading: true,
-      transparent: true,
-      opacity: 0.75
-    });
-
-    planeMesh = new THREE.Mesh(planeGeo, planeMat);
-    planeMesh.rotation.x = -Math.PI / 2.8;
-    planeMesh.position.y = -18;
-    scene.add(planeMesh);
-
-    // Wireframe overlay
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: palette.wireframe,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.22
-    });
-    wireframeMesh = new THREE.Mesh(planeGeo, wireMat);
-    wireframeMesh.rotation.x = planeMesh.rotation.x;
-    wireframeMesh.position.y = planeMesh.position.y;
-    scene.add(wireframeMesh);
-
-    // Store original Z coordinates for wave animation
-    const posAttribute = planeGeo.attributes.position;
-    planeGeo.userData = { originalZ: [] };
-    for (let i = 0; i < posAttribute.count; i++) {
-      planeGeo.userData.originalZ.push(posAttribute.getZ(i));
-    }
-
-    // 2. Floating Glowing Gradient Orbs
-    const sphereGeo = new THREE.SphereGeometry(4, 32, 32);
-    
-    const matOrb1 = new THREE.MeshStandardMaterial({
-      color: palette.orb1,
-      roughness: 0.1,
-      metalness: 0.8,
-      emissive: palette.orb1,
-      emissiveIntensity: 0.4
-    });
-    orb1 = new THREE.Mesh(sphereGeo, matOrb1);
-    orb1.position.set(-18, 10, -10);
-    scene.add(orb1);
-
-    const matOrb2 = new THREE.MeshStandardMaterial({
-      color: palette.orb2,
-      roughness: 0.2,
-      metalness: 0.6,
-      emissive: palette.orb2,
-      emissiveIntensity: 0.4
-    });
-    orb2 = new THREE.Mesh(sphereGeo, matOrb2);
-    orb2.scale.set(1.4, 1.4, 1.4);
-    orb2.position.set(22, 5, -20);
-    scene.add(orb2);
-
-    const matOrb3 = new THREE.MeshStandardMaterial({
-      color: palette.orb3,
-      roughness: 0.3,
-      metalness: 0.5,
-      emissive: palette.orb3,
-      emissiveIntensity: 0.3
-    });
-    orb3 = new THREE.Mesh(sphereGeo, matOrb3);
-    orb3.scale.set(0.8, 0.8, 0.8);
-    orb3.position.set(0, 18, -25);
-    scene.add(orb3);
-
-    // 3. Ambient Dynamic Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-    scene.add(ambientLight);
-
-    light1 = new THREE.PointLight(palette.light1, 2.5, 80);
-    light1.position.set(-20, 20, 20);
-    scene.add(light1);
-
-    light2 = new THREE.PointLight(palette.light2, 2.5, 80);
-    light2.position.set(20, -10, 20);
-    scene.add(light2);
-
-    // 4. Ambient 3D Particle Dust Field
-    const particleCount = 280;
-    const particleGeo = new THREE.BufferGeometry();
-    const particlePos = new Float32Array(particleCount * 3);
-
-    for (let i = 0; i < particleCount * 3; i += 3) {
-      particlePos[i] = (Math.random() - 0.5) * 140;
-      particlePos[i + 1] = (Math.random() - 0.5) * 100;
-      particlePos[i + 2] = (Math.random() - 0.5) * 100;
-    }
-
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
-    const particleMat = new THREE.PointsMaterial({
-      color: (activeThemeKey === 'light') ? 0x64748b : 0xffffff,
-      size: 0.65,
-      transparent: true,
-      opacity: 0.45
-    });
-
-    particleSystem = new THREE.Points(particleGeo, particleMat);
-    scene.add(particleSystem);
-
-    animateThree();
+  // A soft round dot, used for the stars and the glows
+  function createDotTexture() {
+    const dot = document.createElement('canvas');
+    dot.width = dot.height = 128;
+    const context = dot.getContext('2d');
+    const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+    gradient.addColorStop(0.35, 'rgba(255, 255, 255, 0.45)');
+    gradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.1)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(dot);
   }
 
-  function animateThree(timestamp) {
-    requestAnimationFrame(animateThree);
-    const time = (timestamp || performance.now()) * 0.0012;
+  function initThreeScene() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color();
+    scene.fog = new THREE.FogExp2(0x000000, 0.016);
 
-    // Smooth Mouse Camera Parallax
+    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    // Neon hills: a wireframe over a dark surface that hides the wires behind it
+    const hillGeometry = new THREE.PlaneGeometry(150, 120, 50, 40);
+    hills = new THREE.Mesh(hillGeometry, new THREE.MeshBasicMaterial({
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+    }));
+    wires = new THREE.Mesh(hillGeometry, new THREE.MeshBasicMaterial({ wireframe: true, transparent: true }));
+    [hills, wires].forEach(mesh => {
+      mesh.rotation.x = -Math.PI / 2.8;
+      mesh.position.y = -21;
+      scene.add(mesh);
+    });
+
+    const dotTexture = createDotTexture();
+
+    // Glows drifting behind the hills
+    glows = [[-28, 16, -20, 64], [28, 10, -26, 76], [0, 30, -34, 58]].map(([x, y, z, size]) => {
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: dotTexture, transparent: true, depthWrite: false, fog: false
+      }));
+      glow.position.set(x, y, z);
+      glow.scale.set(size, size, 1);
+      glow.userData = { x, y };
+      scene.add(glow);
+      return glow;
+    });
+
+    const starPositions = new Float32Array(260 * 3);
+    for (let i = 0; i < starPositions.length; i += 3) {
+      starPositions[i] = (Math.random() - 0.5) * 160;
+      starPositions[i + 1] = (Math.random() - 0.5) * 100;
+      starPositions[i + 2] = -10 - Math.random() * 60; // always behind the content
+    }
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({
+      map: dotTexture, size: 0.8, transparent: true, depthWrite: false, fog: false
+    }));
+    scene.add(stars);
+
+    window.switch3DTheme(document.documentElement.dataset.theme);
+    animate(performance.now());
+  }
+
+  function animate(timestamp) {
+    requestAnimationFrame(animate);
+    const time = timestamp * 0.0008;
+
+    // Smooth mouse parallax
     mouseX += (targetMouseX - mouseX) * 0.04;
     mouseY += (targetMouseY - mouseY) * 0.04;
-
-    camera.position.x = mouseX * 0.015;
-    camera.position.y = -15 + (-mouseY * 0.015);
+    camera.position.set(mouseX * 0.012, -15 - mouseY * 0.01, 35);
     camera.lookAt(0, 0, 0);
 
-    if (planeMesh) {
-      const geo = planeMesh.geometry;
-      const pos = geo.attributes.position;
-      const origZ = geo.userData.originalZ;
+    const position = hills.geometry.attributes.position;
+    for (let i = 0; i < position.count; i++) {
+      position.setZ(i, Math.sin(position.getX(i) * 0.15 + time * 1.5) * 2.4
+        + Math.cos(position.getY(i) * 0.15 + time * 1.2) * 2.4);
+    }
+    position.needsUpdate = true;
 
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const y = pos.getY(i);
-        const zWave = Math.sin(x * 0.15 + time * 1.5) * 2.2 + Math.cos(y * 0.15 + time * 1.2) * 2.2;
-        pos.setZ(i, origZ[i] + zWave);
-      }
-      pos.needsUpdate = true;
-    }
-
-    if (orb1) {
-      orb1.position.x = -18 + Math.cos(time * 0.8) * 6;
-      orb1.position.y = 10 + Math.sin(time * 1.1) * 4;
-    }
-    if (orb2) {
-      orb2.position.x = 22 + Math.sin(time * 0.7) * 8;
-      orb2.position.y = 5 + Math.cos(time * 0.9) * 5;
-    }
-    if (orb3) {
-      orb3.position.x = Math.sin(time * 0.5) * 15;
-      orb3.position.y = 18 + Math.cos(time * 0.6) * 3;
-    }
-
-    if (particleSystem) {
-      particleSystem.rotation.y = time * 0.05;
-      particleSystem.rotation.x = time * 0.02;
-    }
+    glows.forEach((glow, i) => {
+      glow.position.x = glow.userData.x + Math.sin(time * 0.6 + i * 2) * 6;
+      glow.position.y = glow.userData.y + Math.cos(time * 0.8 + i * 2) * 4;
+    });
+    stars.rotation.z = time * 0.012;
 
     renderer.render(scene, camera);
   }
 
-  // Live Theme Preset Color Switcher (Dark vs Light)
+  // Called by the theme button. Does nothing when the 3D scene is not in use.
   window.switch3DTheme = function (themeName) {
-    const theme = (themeName === 'light') ? 'light' : 'dark';
-    activeThemeKey = theme;
-    document.body.setAttribute('data-theme', theme);
-    localStorage.setItem('nexgrade_theme', theme);
-
-    const palette = THEME_PALETTES[theme];
-
-    if (isThreeAvailable && scene) {
-      scene.background.setHex(palette.bg);
-      if (scene.fog) {
-        scene.fog.color.setHex(palette.bg);
-        scene.fog.density = palette.fogDensity;
-      }
-
-      if (planeMesh) {
-        planeMesh.material.color.setHex(palette.mesh);
-        planeMesh.material.emissive.setHex((theme === 'light') ? 0xe2e8f0 : 0x050714);
-      }
-      if (wireframeMesh) wireframeMesh.material.color.setHex(palette.wireframe);
-
-      if (orb1) {
-        orb1.material.color.setHex(palette.orb1);
-        orb1.material.emissive.setHex(palette.orb1);
-      }
-      if (orb2) {
-        orb2.material.color.setHex(palette.orb2);
-        orb2.material.emissive.setHex(palette.orb2);
-      }
-      if (orb3) {
-        orb3.material.color.setHex(palette.orb3);
-        orb3.material.emissive.setHex(palette.orb3);
-      }
-      if (light1) light1.color.setHex(palette.light1);
-      if (light2) light2.color.setHex(palette.light2);
-      if (particleSystem) {
-        particleSystem.material.color.setHex((theme === 'light') ? 0x64748b : 0xffffff);
-      }
-    }
+    if (!stars) return;
+    const palette = THEME_PALETTES[themeName === 'light' ? 'light' : 'dark'];
+    scene.background.setHex(palette.bg);
+    scene.fog.color.setHex(palette.bg);
+    hills.material.color.setHex(palette.hills);
+    wires.material.color.setHex(palette.wires);
+    wires.material.opacity = palette.wireOpacity;
+    stars.material.color.setHex(palette.stars);
+    stars.material.opacity = palette.starOpacity;
+    glows.forEach((glow, i) => {
+      glow.material.color.setHex(palette.glows[i]);
+      glow.material.opacity = palette.glowOpacity;
+    });
   };
-
-  /* ==========================================================================
-     Fallback 2D Animated Canvas Gradient Engine
-     ========================================================================== */
-  function init2DCanvasFallback() {
-    const ctx = canvas.getContext('2d');
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
-
-    let angle = 0;
-    function render2D() {
-      requestAnimationFrame(render2D);
-      angle += 0.008;
-
-      ctx.clearRect(0, 0, width, height);
-      const isLight = activeThemeKey === 'light';
-
-      const grad1 = ctx.createRadialGradient(
-        width * 0.3 + Math.cos(angle) * 150,
-        height * 0.3 + Math.sin(angle) * 150,
-        50,
-        width * 0.3,
-        height * 0.3,
-        width * 0.6
-      );
-      grad1.addColorStop(0, isLight ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.4)');
-      grad1.addColorStop(1, isLight ? 'rgba(248, 250, 252, 0)' : 'rgba(9, 13, 22, 0)');
-
-      ctx.fillStyle = isLight ? '#f8fafc' : '#090d16';
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = grad1;
-      ctx.fillRect(0, 0, width, height);
-    }
-
-    render2D();
-  }
 
   function onWindowResize() {
     windowHalfX = window.innerWidth / 2;
     windowHalfY = window.innerHeight / 2;
 
-    if (isThreeAvailable && camera && renderer) {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    } else if (canvas) {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
   }
 
   function onMouseMove(event) {
@@ -350,9 +201,5 @@
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initEngine);
-  } else {
-    initEngine();
-  }
+  initEngine();
 })();

@@ -1,349 +1,193 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NexGrade - Next-Gen Academic Analytics & GPA Calculator</title>
+    <title>VIT GPA &amp; CGPA Calculator for Students | NexGrade</title>
+    <meta name="description" content="Free VIT GPA and CGPA calculators, plus a planner that shows the GPA you need to reach your target CGPA. No sign-up, and your grades stay in your browser.">
+    <link rel="canonical" href="https://nexgrade.netlify.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://nexgrade.netlify.app/">
+    <meta property="og:site_name" content="NexGrade">
+    <meta property="og:title" content="VIT GPA &amp; CGPA Calculator for Students | NexGrade">
+    <meta property="og:description" content="Free VIT GPA and CGPA calculators, plus a planner that shows the GPA you need to reach your target CGPA. No sign-up, and your grades stay in your browser.">
+    <meta property="og:image" content="https://nexgrade.netlify.app/assets/social-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="NexGrade: GPA tools for VIT students">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/png" href="assets/webicon.png">
+    <link rel="apple-touch-icon" href="assets/webicon.png">
 
-    <!-- Bootstrap 5 CSS & Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    
-    <!-- Animate.css -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
-    <link rel="icon" type="image/x-icon" href="assets/webicon.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "NexGrade",
+        "url": "https://nexgrade.netlify.app/"
+    }
+    </script>
 
-    <!-- Google Fonts -->
+    <!-- Apply the saved theme before first paint -->
+    <script>
+        try {
+            if (localStorage.getItem('nexgrade_theme') === 'light') document.documentElement.dataset.theme = 'light';
+        } catch (e) { /* storage blocked: keep the default theme */ }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Monoton&family=Righteous&display=swap" rel="stylesheet">
-
-    <!-- Custom Glassmorphism Stylesheet -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Monoton&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 
-<body class="d-flex flex-column min-vh-100" data-theme="dark">
-
-    <!-- 3D WebGL Gradient Canvas & Radial Glow Overlay -->
-    <canvas id="bg-3d-canvas"></canvas>
+<body>
+    <canvas id="bg-3d-canvas" aria-hidden="true"></canvas>
     <div class="bg-gradient-overlay"></div>
 
-    <!-- Glassmorphic Header / Navbar -->
-    <header>
-        <nav class="navbar navbar-expand-lg glass-nav sticky-top py-3">
-            <div class="container">
-                <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
-                    <img src="assets/webicon.png" alt="NexGrade Logo" width="36" height="36" class="me-1">
-                    <span class="brand-heading gradient-text fs-4">NexGrade</span>
-                </a>
-
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-
-                <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
-                        <li class="nav-item">
-                            <a class="nav-link active" aria-current="page" href="index.html">Home</a>
-                        </li>
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" role="button"
-                                data-bs-toggle="dropdown" aria-expanded="false">
-                                Calculation Tools
-                            </a>
-                            <ul class="dropdown-menu border-0 shadow-lg mt-2">
-                                <li><a class="dropdown-item py-2" href="sgpa.html"><i class="bi bi-calculator me-2 text-info"></i>GPA Calculator</a></li>
-                                <li><a class="dropdown-item py-2" href="cgpa.html"><i class="bi bi-graph-up me-2 text-warning"></i>CGPA Calculator</a></li>
-                                <li><hr class="dropdown-divider opacity-25"></li>
-                                <li><a class="dropdown-item py-2" href="goal.html"><i class="bi bi-bullseye me-2 text-purple"></i>GPA Planner</a></li>
-                                <li><a class="dropdown-item py-2 text-muted" href="#"><i class="bi bi-calendar-check me-2 text-pink"></i>Attendance Tracker <span class="badge bg-secondary ms-1">Soon</span></a></li>
-                            </ul>
-                        </li>
-                    </ul>
-
-                    <form class="d-flex align-items-center mt-2 mt-lg-0" role="search" onsubmit="event.preventDefault();">
-                        <div class="input-group">
-                            <span class="input-group-text glass-input border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                            <input class="form-control glass-input border-start-0 ps-0" type="search" placeholder="Quick search tools..." aria-label="Search">
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </nav>
+    <header class="site-header">
+        <div class="container">
+            <a class="brand" href="index.html" aria-current="page">
+                <img src="assets/logo-nav.png" alt="" width="36" height="36">
+                <span class="wordmark gradient-text">NexGrade</span>
+            </a>
+            <nav class="tool-nav" aria-label="Calculators">
+                <a href="sgpa.html">GPA</a>
+                <a href="cgpa.html">CGPA</a>
+                <a href="goal.html">Planner</a>
+            </nav>
+            <button type="button" id="theme-toggle-btn" class="icon-button" aria-label="Switch to light mode">
+                <i class="bi bi-sun-fill" aria-hidden="true"></i>
+            </button>
+        </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="flex-grow-1">
-
-        <!-- Hero Section -->
-        <section class="hero-section text-center pt-5 pb-4 px-3">
-            <div class="container">
-                
-                <!-- Status Badge Pill -->
-                <div class="animate__animated animate__fadeInDown mb-3">
-                    <span class="glass-pill">
-                        <i class="bi bi-stars text-warning"></i> Next-Gen Academic Analytics Engine
-                    </span>
+    <main>
+        <section class="container hero">
+            <div>
+                <!-- Decorative wordmark; the page heading is the h1 below -->
+                <p class="wordmark gradient-text">NexGrade</p>
+                <h1>GPA &amp; CGPA Calculator for VIT Students</h1>
+                <p class="hero-text">Work out your semester GPA and CGPA with VIT's official grade points, then see what you need to reach your target.</p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="sgpa.html">Calculate GPA</a>
+                    <a class="button" href="goal.html">Plan my GPA</a>
                 </div>
+                <p class="hero-note">Free, no sign-up. Your grades stay in your browser.</p>
+            </div>
 
-                <!-- Hero Main Heading -->
-                <h1 class="brand-heading gradient-text display-1 fw-bold mb-3 animate__animated animate__zoomIn">
-                    NexGrade
-                </h1>
-
-                <!-- Subtitle Glass Container -->
-                <div class="row justify-content-center">
-                    <div class="col-lg-8">
-                        <div class="glass-card p-4 mb-4 animate__animated animate__fadeInUp">
-                            <h2 class="h3 fw-bold mb-2">
-                                Academic Calculations <span class="gradient-text">Simplified</span>
-                            </h2>
-                            <p class="hero-subtitle mb-0">
-                                Instant GPA & CGPA calculations, accurate grade mapping, and intelligent target planning tailored for VIT students.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Quick Stat Badges Row -->
-                <div class="d-flex flex-wrap justify-content-center gap-3 mb-5 animate__animated animate__fadeInUp animate__delay-1s">
-                    <div class="stat-pill">
-                        <i class="bi bi-lightning-charge-fill text-warning me-2"></i>
-                        <span class="fw-semibold">Instant Calculations</span>
-                    </div>
-                    <div class="stat-pill">
-                        <i class="bi bi-patch-check-fill text-info me-2"></i>
-                        <span class="fw-semibold">VIT Grade Scale Ready</span>
-                    </div>
-                    <div class="stat-pill">
-                        <i class="bi bi-shield-lock-fill text-success me-2"></i>
-                        <span class="fw-semibold">100% Client-Side & Private</span>
+            <!-- The worked example from the GPA page -->
+            <div class="hero-demo" style="--fill: 0.881" aria-hidden="true">
+                <div class="gauge">
+                    <svg viewBox="0 0 200 188" aria-hidden="true">
+                        <linearGradient id="gauge-gradient">
+                            <stop offset="0" stop-color="var(--brand-1)"/>
+                            <stop offset="0.5" stop-color="var(--brand-2)"/>
+                            <stop offset="1" stop-color="var(--brand-3)"/>
+                        </linearGradient>
+                        <path class="gauge-track" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/>
+                        <path class="gauge-fill" pathLength="100" d="M40.6 159.4A84 84 0 1 1 159.4 159.4"/>
+                        <text x="40" y="184">0</text>
+                        <text x="160" y="184">10</text>
+                    </svg>
+                    <div class="gauge-text">
+                        <span class="gauge-value">8.81</span>
+                        <span class="gauge-label">Example semester</span>
                     </div>
                 </div>
-
+                <span class="panel orbit"><b>S</b> 4 credits</span>
+                <span class="panel orbit"><b>A</b> 4 credits</span>
+                <span class="panel orbit"><b>B</b> 3 credits</span>
+                <span class="panel orbit"><b>A</b> 3 credits</span>
+                <span class="panel orbit"><b>C</b> 2 credits</span>
             </div>
         </section>
 
-        <!-- Core Academic Tools Grid Section -->
-        <section class="container pb-5">
-            <div class="row g-4 justify-content-center">
+        <!-- Tools: three matching cards in one row (stacked on phones) -->
+        <section class="container tool-cards" aria-label="Calculators">
+            <article class="panel tool-card">
+                <svg viewBox="0 0 280 100" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+                    <linearGradient id="art-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="280" y2="0">
+                        <stop offset="0" stop-color="#5b4df0"/>
+                        <stop offset="0.55" stop-color="#a03df0"/>
+                        <stop offset="1" stop-color="#e0408f"/>
+                    </linearGradient>
+                    <rect class="art-soft" x="2" y="26" width="48" height="48" rx="13"/>
+                    <text class="art-text" x="26" y="57">S</text>
+                    <rect fill="url(#art-gradient)" x="58" y="26" width="48" height="48" rx="13"/>
+                    <text class="art-text art-text-on" x="82" y="57">A</text>
+                    <rect class="art-soft" x="114" y="26" width="48" height="48" rx="13"/>
+                    <text class="art-text" x="138" y="57">B</text>
+                    <rect class="art-soft" x="170" y="26" width="48" height="48" rx="13"/>
+                    <text class="art-text" x="194" y="57">C</text>
+                    <rect class="art-soft" x="226" y="26" width="48" height="48" rx="13"/>
+                    <text class="art-text" x="250" y="57">D</text>
+                </svg>
+                <h2><a href="sgpa.html">GPA Calculator <i class="bi bi-arrow-right" aria-hidden="true"></i></a></h2>
+                <p>Work out your semester GPA from your course grades and credits.</p>
+            </article>
 
-                <!-- Tool 1: GPA Calculator -->
-                <div class="col-md-6 col-lg-5">
-                    <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between animate__animated animate__fadeInLeft">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div class="icon-badge">
-                                    <i class="bi bi-calculator-fill"></i>
-                                </div>
-                                <span class="badge bg-primary bg-opacity-25 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2">
-                                    Semester GPA
-                                </span>
-                            </div>
-                            <h3 class="h4 fw-bold mb-2">GPA Calculator</h3>
-                            <p class="fs-6 mb-4">
-                                Calculate your Semester Grade Point Average instantly using your course grades and credit points.
-                            </p>
-                        </div>
-                        <a href="sgpa.html" class="btn btn-gradient w-100">
-                            <span>Calculate GPA</span>
-                            <i class="bi bi-arrow-right-short fs-4"></i>
-                        </a>
-                    </div>
-                </div>
+            <article class="panel tool-card">
+                <svg viewBox="0 0 280 100" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+                    <rect class="art-soft" x="2" y="60" width="34" height="38" rx="9"/>
+                    <rect class="art-soft" x="49" y="48" width="34" height="50" rx="9"/>
+                    <rect class="art-soft" x="96" y="54" width="34" height="44" rx="9"/>
+                    <rect class="art-soft" x="143" y="36" width="34" height="62" rx="9"/>
+                    <rect class="art-soft" x="190" y="24" width="34" height="74" rx="9"/>
+                    <rect fill="url(#art-gradient)" x="237" y="8" width="34" height="90" rx="9"/>
+                </svg>
+                <h2><a href="cgpa.html">CGPA Calculator <i class="bi bi-arrow-right" aria-hidden="true"></i></a></h2>
+                <p>Combine your semesters into one CGPA, and see it as a percentage.</p>
+            </article>
 
-                <!-- Tool 2: CGPA Calculator -->
-                <div class="col-md-6 col-lg-5">
-                    <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between animate__animated animate__fadeInRight">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div class="icon-badge" style="color: var(--cyan-accent);">
-                                    <i class="bi bi-graph-up-arrow"></i>
-                                </div>
-                                <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-25 rounded-pill px-3 py-2">
-                                    Cumulative
-                                </span>
-                            </div>
-                            <h3 class="h4 fw-bold mb-2">CGPA Calculator</h3>
-                            <p class="fs-6 mb-4">
-                                Track your overall Cumulative performance across multiple semesters with weighted credit averaging.
-                            </p>
-                        </div>
-                        <a href="cgpa.html" class="btn btn-gradient w-100" style="background: var(--gradient-cyan);">
-                            <span>Calculate CGPA</span>
-                            <i class="bi bi-arrow-right-short fs-4"></i>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Tool 3: GPA Planner -->
-                <div class="col-md-6 col-lg-5">
-                    <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between animate__animated animate__fadeInLeft animate__delay-1s">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div class="icon-badge" style="color: #c084fc;">
-                                    <i class="bi bi-bullseye"></i>
-                                </div>
-                                <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 rounded-pill px-3 py-2">
-                                    Target Estimator
-                                </span>
-                            </div>
-                            <h3 class="h4 fw-bold mb-2">GPA Target Planner</h3>
-                            <p class="fs-6 mb-4">
-                                Determine the exact minimum GPA needed in upcoming semesters to achieve your target CGPA goal.
-                            </p>
-                        </div>
-                        <a href="goal.html" class="btn btn-glass w-100">
-                            <span>Open GPA Planner</span>
-                            <i class="bi bi-chevron-right ms-1"></i>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Tool 4: Attendance Tracker -->
-                <div class="col-md-6 col-lg-5">
-                    <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between animate__animated animate__fadeInRight animate__delay-1s">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div class="icon-badge" style="color: #f43f5e;">
-                                    <i class="bi bi-calendar-check-fill"></i>
-                                </div>
-                                <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-2">
-                                    Leave Monitor
-                                </span>
-                            </div>
-                            <h3 class="h4 fw-bold mb-2">Attendance Tracker</h3>
-                            <p class="fs-6 mb-4">
-                                Monitor course attendance percentages and compute safe leave allowances to maintain 75%+ threshold.
-                            </p>
-                        </div>
-                        <button class="btn btn-glass w-100" disabled>
-                            <span>Coming Soon...</span>
-                            <i class="bi bi-clock-history ms-1"></i>
-                        </button>
-                    </div>
-                </div>
-
-            </div>
+            <article class="panel tool-card">
+                <svg viewBox="0 0 280 100" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+                    <path class="art-line" stroke-dasharray="1 9" d="M150 62C190 54 214 36 236 26"/>
+                    <path fill="none" stroke="url(#art-gradient)" stroke-width="7" stroke-linecap="round" d="M8 88C60 88 104 76 150 62"/>
+                    <circle cx="150" cy="62" r="10" fill="url(#art-gradient)"/>
+                    <circle class="art-line" cx="256" cy="22" r="18"/>
+                    <circle cx="256" cy="22" r="8" fill="url(#art-gradient)"/>
+                </svg>
+                <h2><a href="goal.html">GPA Planner <i class="bi bi-arrow-right" aria-hidden="true"></i></a></h2>
+                <p>Find the minimum GPA you need next to reach your target CGPA.</p>
+            </article>
         </section>
 
-        <!-- Live Quick GPA Estimator Mobile-Optimized Section -->
-        <section class="container pb-5">
-            <div class="live-estimator-box">
-                <div class="row align-items-center g-4">
-                    <div class="col-lg-7">
-                        <span class="glass-pill mb-2"><i class="bi bi-sliders text-info"></i> Interactive Quick Test</span>
-                        <h3 class="h2 fw-bold mb-3">Quick GPA Estimator</h3>
-                        <p class="mb-4">
-                            Test sample courses live right now! Enter grade points (10 for S, 9 for A, 8 for B) and credit weight.
-                        </p>
-
-                        <!-- Mobile Responsive Grid Layout -->
-                        <div class="row g-3 mb-4">
-                            <div class="col-12 col-sm-4">
-                                <label class="form-label fw-semibold small mb-2"><i class="bi bi-journal-bookmark me-1 text-primary"></i> Course 1</label>
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <input type="number" class="form-control glass-input text-center" id="quick-g1" value="10" placeholder="Grade Pts" min="4" max="10">
-                                        <div class="text-dim text-center mt-1" style="font-size: 0.75rem;">Grade Pts</div>
-                                    </div>
-                                    <div class="col-6">
-                                        <input type="number" class="form-control glass-input text-center" id="quick-c1" value="4" placeholder="Credits" min="1" max="10">
-                                        <div class="text-dim text-center mt-1" style="font-size: 0.75rem;">Credits</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-sm-4">
-                                <label class="form-label fw-semibold small mb-2"><i class="bi bi-journal-bookmark me-1 text-info"></i> Course 2</label>
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <input type="number" class="form-control glass-input text-center" id="quick-g2" value="9" placeholder="Grade Pts" min="4" max="10">
-                                        <div class="text-dim text-center mt-1" style="font-size: 0.75rem;">Grade Pts</div>
-                                    </div>
-                                    <div class="col-6">
-                                        <input type="number" class="form-control glass-input text-center" id="quick-c2" value="3" placeholder="Credits" min="1" max="10">
-                                        <div class="text-dim text-center mt-1" style="font-size: 0.75rem;">Credits</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-sm-4">
-                                <label class="form-label fw-semibold small mb-2"><i class="bi bi-journal-bookmark me-1 text-warning"></i> Course 3</label>
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <input type="number" class="form-control glass-input text-center" id="quick-g3" value="8" placeholder="Grade Pts" min="4" max="10">
-                                        <div class="text-dim text-center mt-1" style="font-size: 0.75rem;">Grade Pts</div>
-                                    </div>
-                                    <div class="col-6">
-                                        <input type="number" class="form-control glass-input text-center" id="quick-c3" value="4" placeholder="Credits" min="1" max="10">
-                                        <div class="text-dim text-center mt-1" style="font-size: 0.75rem;">Credits</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button id="calc-quick-gpa-btn" class="btn btn-gradient w-100 w-sm-auto py-2 px-4">
-                            <i class="bi bi-play-circle-fill me-1"></i> Calculate Sample GPA
-                        </button>
-                    </div>
-
-                    <div class="col-lg-5 text-center">
-                        <div class="glass-card p-4 d-inline-block w-100 border-primary border-opacity-25">
-                            <span class="text-uppercase tracking-wider small fw-bold d-block">Estimated Sample GPA</span>
-                            <div class="display-2 fw-bold gradient-text my-2" id="quick-gpa-result">
-                                9.00
-                            </div>
-                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill">
-                                <i class="bi bi-check-circle-fill me-1"></i> Excellent Grade Points
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
+        <div class="container guide">
+            <section class="panel wide">
+                <h2>Common questions</h2>
+                <details>
+                    <summary>Is NexGrade an official VIT website?</summary>
+                    <p>No. It is an independent project and is not affiliated with VIT. Your grade sheet is always the final word.</p>
+                </details>
+                <details>
+                    <summary>Where do the grade points come from?</summary>
+                    <p>From <a href="https://chennai.vit.ac.in/files/Academic-Regulations-5.0.pdf" target="_blank" rel="noopener">VIT Academic Regulations 5.0</a>, which cover students admitted from 2025–26. If you joined earlier, or study at VIT-AP or VIT Bhopal, check your own regulations.</p>
+                </details>
+                <details>
+                    <summary>Are my grades uploaded anywhere?</summary>
+                    <p>No. Everything is calculated and saved in your own browser, and you can clear it at any time.</p>
+                </details>
+            </section>
+        </div>
     </main>
 
-    <!-- Floating Dark / Light Mode Toggle Button -->
-    <button id="theme-toggle-btn" class="theme-toggle-floater" title="Switch Theme Mode">
-        <i class="bi bi-sun-fill text-warning me-1"></i> <span>Light Mode</span>
-    </button>
-
-    <!-- Glassmorphism Footer -->
-    <footer class="glass-footer py-4 mt-auto text-center">
+    <footer class="site-footer">
         <div class="container">
-            <div class="mb-3">
-                <a href="#" class="brand-heading gradient-text fs-4 text-decoration-none"><i class="bi bi-mortarboard-fill me-1"></i> NexGrade</a>
-                <p class="small mt-1 mb-3">Independent academic precision tools designed with simplicity for students.</p>
-            </div>
-            
-            <div class="mb-3">
-                <a class="social-icon-btn" href="https://www.instagram.com/hurrywishvaa.8" target="_blank" title="Instagram"><i class="bi bi-instagram"></i></a>
-                <a class="social-icon-btn" href="https://github.com/Harivishva" target="_blank" title="GitHub"><i class="bi bi-github"></i></a>
-                <a class="social-icon-btn" href="mailto:harivishva848@gmail.com" title="Email"><i class="bi bi-envelope-fill"></i></a>
-                <a class="social-icon-btn" href="https://www.linkedin.com/in/hari-vishva-s" target="_blank" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
-            </div>
-
-            <div class="small">
-                © 2026 NexGrade. All rights reserved. Independently designed & built.
+            <p>© 2026 NexGrade, open source under the MIT License.<br>An independent project, not affiliated with VIT.</p>
+            <div class="social-links">
+                <a class="icon-button" href="https://www.instagram.com/hurrywishvaa.8" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram" aria-hidden="true"></i></a>
+                <a class="icon-button" href="https://github.com/Harivishva" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github" aria-hidden="true"></i></a>
+                <a class="icon-button" href="mailto:harivishva848@gmail.com" aria-label="Email"><i class="bi bi-envelope-fill" aria-hidden="true"></i></a>
+                <a class="icon-button" href="https://www.linkedin.com/in/hari-vishva-s" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="bi bi-linkedin" aria-hidden="true"></i></a>
             </div>
         </div>
     </footer>
 
-    <!-- Bootstrap 5 Bundle JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- Three.js Library CDN for 3D Background Mesh -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-    <!-- NexGrade Custom Scripts -->
     <script src="js/bg3d.js"></script>
     <script src="js/main.js"></script>
-
 </body>
 
 </html>
