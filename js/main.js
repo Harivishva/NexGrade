@@ -16,6 +16,8 @@
     themeButton.querySelector('i').className = `bi ${isLight ? 'bi-moon-stars-fill' : 'bi-sun-fill'}`;
     themeButton.title = label;
     themeButton.setAttribute('aria-label', label);
+    // Colours the phone's status bar; matches --page in styles.css
+    document.querySelector('meta[name="theme-color"]').content = isLight ? '#f5f4ff' : '#080a18';
   }
 
   updateThemeButton();

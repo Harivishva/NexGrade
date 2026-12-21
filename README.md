@@ -11,7 +11,7 @@
 - 🎯 GPA Target Planner
 - 💾 Entries are remembered in your browser, with undo when you delete or clear them
 - 🌗 Dark and light themes
-- 📱 Responsive design
+- 📱 Installs on your phone like an app, and works offline
 
 ## Planned
 
@@ -36,6 +36,8 @@ The calculations are in `js/calc.js`. Run their tests with Node 18 or newer:
 ```
 node --test
 ```
+
+`manifest.webmanifest` and `sw.js` make the site installable. The service worker needs `localhost` or HTTPS. If you add a page, script or font, add it to the list at the top of `sw.js` so that it works offline too.
 
 Grade points follow the VIT Academic Regulations 5.0 (Table 4 and section 9.10).
 

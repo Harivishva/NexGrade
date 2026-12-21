@@ -3,7 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#080a18">
     <title>VIT GPA Calculator (SGPA) with Grade Points | NexGrade</title>
     <meta name="description" content="Calculate your VIT semester GPA from credits and grades S to F. Includes the official grade points, the GPA formula and a worked example.">
     <link rel="canonical" href="https://nexgrade.netlify.app/sgpa.html">
@@ -18,13 +19,22 @@
     <meta property="og:image:alt" content="NexGrade: GPA tools for VIT students">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/png" href="assets/webicon.png">
-    <link rel="apple-touch-icon" href="assets/webicon.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="NexGrade">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-    <!-- Apply the saved theme before first paint -->
+    <!-- Before first paint: apply the saved theme, and mark the installed app -->
     <script>
         try {
-            if (localStorage.getItem('nexgrade_theme') === 'light') document.documentElement.dataset.theme = 'light';
+            if (localStorage.getItem('nexgrade_theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+                document.querySelector('meta[name="theme-color"]').content = '#f5f4ff';
+            }
         } catch (e) { /* storage blocked: keep the default theme */ }
+        if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+            document.documentElement.classList.add('is-app');
+        }
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,9 +55,10 @@
                 <span class="wordmark gradient-text">NexGrade</span>
             </a>
             <nav class="tool-nav" aria-label="Calculators">
-                <a href="sgpa.html" aria-current="page">GPA</a>
-                <a href="cgpa.html">CGPA</a>
-                <a href="goal.html">Planner</a>
+                <a class="app-only" href="index.html"><i class="bi bi-house-fill" aria-hidden="true"></i>Home</a>
+                <a href="sgpa.html" aria-current="page"><i class="bi bi-calculator-fill" aria-hidden="true"></i>GPA</a>
+                <a href="cgpa.html"><i class="bi bi-bar-chart-fill" aria-hidden="true"></i>CGPA</a>
+                <a href="goal.html"><i class="bi bi-bullseye" aria-hidden="true"></i>Planner</a>
             </nav>
             <button type="button" id="theme-toggle-btn" class="icon-button" aria-label="Switch to light mode">
                 <i class="bi bi-sun-fill" aria-hidden="true"></i>
@@ -250,6 +261,7 @@
     <script src="js/calculators.js"></script>
     <script src="js/bg3d.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/app.js"></script>
 </body>
 
 </html>
