@@ -13,32 +13,39 @@
     });
   }
 
+  const INSTALLED_KEY = 'nexgrade_installed';
   const SNOOZE_KEY = 'nexgrade_install_snoozed';
+  const SEEN_KEY = 'nexgrade_install_seen';
   const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
   const SHOW_AFTER_MS = 2000;
 
-  const isInstalled = document.documentElement.classList.contains('is-app');
-  const isMobile = window.matchMedia('(max-width: 1099.98px) and (pointer: coarse)').matches;
-  if (isInstalled || !isMobile) return;
-
-  let popup = null;
-  let showTimer = null;
-
-  function isSnoozed() {
+  // If storage is blocked, the popup may return on the next page
+  function remember(key, value) {
     try {
-      return Date.now() - Number(localStorage.getItem(SNOOZE_KEY)) < SNOOZE_MS;
+      localStorage.setItem(key, value);
+    } catch (e) { /* storage blocked */ }
+  }
+
+  // Never after an install, not for 14 days after "Not now", and only once per visit
+  function shouldStayHidden() {
+    try {
+      return localStorage.getItem(INSTALLED_KEY) !== null
+        || Date.now() - Number(localStorage.getItem(SNOOZE_KEY)) < SNOOZE_MS
+        || sessionStorage.getItem(SEEN_KEY) !== null;
     } catch (e) {
       return false;
     }
   }
 
-  function snooze() {
-    try {
-      localStorage.setItem(SNOOZE_KEY, Date.now());
-    } catch (e) {
-      // Storage is blocked: the popup returns on the next page.
-    }
+  // On Android the app shares this storage with the browser, so opening it is enough
+  if (document.documentElement.classList.contains('is-app')) {
+    remember(INSTALLED_KEY, '1');
+    return;
   }
+  if (!window.matchMedia('(max-width: 1099.98px) and (pointer: coarse)').matches) return;
+
+  let popup = null;
+  let showTimer = null;
 
   function hidePopup() {
     clearTimeout(showTimer);
@@ -46,10 +53,16 @@
     popup = null;
   }
 
-  function schedulePopup(text, buttons, onInstall) {
+  function markInstalled() {
+    remember(INSTALLED_KEY, '1');
     hidePopup();
-    if (isSnoozed()) return;
+  }
+
+  function schedulePopup(text, buttons, onClose, onInstall) {
+    if (shouldStayHidden()) return;
+    hidePopup();
     showTimer = setTimeout(function () {
+      if (shouldStayHidden()) return;
       popup = document.createElement('aside');
       popup.className = 'panel install-popup';
       popup.setAttribute('role', 'dialog');
@@ -62,32 +75,49 @@
         </div>
         <div class="install-actions">${buttons}</div>`;
       document.body.append(popup);
-      popup.querySelector('[data-close]').addEventListener('click', function () {
-        snooze();
-        hidePopup();
-      });
+      try {
+        sessionStorage.setItem(SEEN_KEY, '1');
+      } catch (e) { /* storage blocked */ }
+      popup.querySelector('[data-close]').addEventListener('click', onClose);
       if (onInstall) popup.querySelector('[data-install]').addEventListener('click', onInstall);
     }, SHOW_AFTER_MS);
   }
 
+  function snooze() {
+    remember(SNOOZE_KEY, Date.now());
+    hidePopup();
+  }
+
+  // Chrome on Android can say whether the app is installed (uses "related_applications"
+  // in the manifest)
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(function (apps) {
+      if (apps.length > 0) markInstalled();
+    }).catch(function () { /* not available here */ });
+  }
+
   // Chrome and other Android browsers offer an install prompt that a button can open
   window.addEventListener('beforeinstallprompt', function (event) {
-    event.preventDefault();
+    event.preventDefault(); // Also stops Chrome from showing a banner of its own
     schedulePopup(
       'Open it from your home screen, even without internet.',
       `<button type="button" class="button" data-close>Not now</button>
        <button type="button" class="button button-primary" data-install>Install</button>`,
+      snooze,
       async function () {
         hidePopup();
         event.prompt();
         const choice = await event.userChoice;
-        if (choice.outcome === 'dismissed') snooze();
+        // Installing takes a while, so don't wait for "appinstalled" to remember it
+        if (choice.outcome === 'accepted') markInstalled();
+        else snooze();
       }
     );
   });
-  window.addEventListener('appinstalled', hidePopup);
+  window.addEventListener('appinstalled', markInstalled);
 
   // iPhone and iPad have no install prompt, only the Share menu. iPads report as Macs.
+  // They can't tell the site about an install, so "Got it" hides the popup for good.
   // Browsers inside other apps, such as Instagram's, leave out "Safari/" and can't install.
   const agent = navigator.userAgent;
   const isApple = /iPhone|iPad|iPod/.test(agent)
@@ -96,7 +126,8 @@
     schedulePopup(
       `Tap <i class="bi bi-box-arrow-up" aria-hidden="true"></i> <strong>Share</strong>, then
        <strong>Add to Home Screen</strong>. It works without internet too.`,
-      '<button type="button" class="button" data-close>Got it</button>'
+      '<button type="button" class="button" data-close>Got it</button>',
+      markInstalled
     );
   }
 })();
