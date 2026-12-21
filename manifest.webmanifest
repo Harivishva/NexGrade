@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "NexGrade: VIT GPA & CGPA",
+  "short_name": "NexGrade",
+  "description": "GPA and CGPA calculators and a target planner for VIT students. Works offline.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080a18",
+  "theme_color": "#080a18",
+  "categories": ["education", "utilities"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "GPA Calculator", "short_name": "GPA", "url": "/sgpa.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "CGPA Calculator", "short_name": "CGPA", "url": "/cgpa.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "GPA Planner", "short_name": "Planner", "url": "/goal.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "assets/screenshot-gpa.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Work out your semester GPA" },
+    { "src": "assets/screenshot-planner.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "See the GPA you need for your target" }
+  ]
+}
